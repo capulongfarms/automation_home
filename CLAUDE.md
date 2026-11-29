@@ -12,7 +12,7 @@ Live site: https://capulongfarms.github.io/automation_home/
 
 - **`index.html` is a dashboard/landing page, not a device page** (changed 2026-07-13) — pure navigation (three cards linking out), no Firebase calls of its own. Local source: `Home/index.html` in the workspace. Each page is self-contained (own HTML/CSS/JS, no shared includes), deployed via GitHub Pages directly from `main` / root on every push:
   - `index.html` — **Dashboard** (links to the pages below)
-  - `button.html` — Button_LED
+  - `button.html` — Button_LED. **Since 2026-11-29 only a "moved" notice** redirecting to `https://automation.capulongfarms.org/button.html`; the working page is served from the home VM. Don't restore the Firebase page here except as the deliberate fallback (`Home/Firebase_Backup/`).
   - `incubator.html` — Incubator
   - `irrigation.html` — Irrigation Headend **and** Zone Node, tabbed (see below)
   - `soil.html` — Soil Tester (portable probe; the only device that is usually offline)
