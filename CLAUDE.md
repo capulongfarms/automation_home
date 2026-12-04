@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Purpose
 
+> **Migration status (2026-12-04):** Home Automation, the Soil Tester and the Incubator run on the farm's own server (`automation.capulongfarms.org`, home VM, Cloudflare Access) and their pages here are "moved" notices. **Only `irrigation.html` (Headend + Node) still works through Firebase from this repo**, and it moves next. Everything below about Firebase now applies to irrigation only, and to the fallback.
+
 `automation_home` is the GitHub Pages-hosted remote control web app for Capulong Farms' ESP32-based home/farm automation devices. It is the frontend half of a three-part system: **ESP32 firmware** (device) + **this repo** (web app) + **Firebase** (backend/auth).
 
 Live site: https://capulongfarms.github.io/automation_home/
@@ -13,9 +15,9 @@ Live site: https://capulongfarms.github.io/automation_home/
 - **`index.html` is a dashboard/landing page, not a device page** (changed 2026-07-13) — pure navigation (three cards linking out), no Firebase calls of its own. Local source: `Home/index.html` in the workspace. Each page is self-contained (own HTML/CSS/JS, no shared includes), deployed via GitHub Pages directly from `main` / root on every push:
   - `index.html` — **Dashboard** (links to the pages below)
   - `button.html` — Button_LED. **Since 2026-11-29 only a "moved" notice** redirecting to `https://automation.capulongfarms.org/button.html`; the working page is served from the home VM. Don't restore the Firebase page here except as the deliberate fallback (`Home/Firebase_Backup/`).
-  - `incubator.html` — Incubator
+  - `incubator.html` — Incubator. **Since 2026-12-04 only a "moved" notice** to `https://automation.capulongfarms.org/incubator.html`; the working page is `12.Incubator/index.html`, served from the VM. Firebase version: `12.Incubator/Firebase_Backup/`.
   - `irrigation.html` — Irrigation Headend **and** Zone Node, tabbed (see below)
-  - `soil.html` — Soil Tester (portable probe; the only device that is usually offline)
+  - `soil.html` — Soil Tester. **Since 2026-12-04 only a "moved" notice** to `https://automation.capulongfarms.org/soil.html`; the working page is `15.Soil_Tester/index.html`, served from the VM. Firebase version: `15.Soil_Tester/Firebase_Backup/`.
 - **Firebase Authentication** (email/password) gates access on each device page — only signed-in users can read or write device state. The dashboard itself has no auth gate since it shows no device data.
 - **Cloud Firestore** (project `automation-home-4b86f`) holds live device state, one document per device under the `devices` collection (e.g. `devices/button_led`).
 - Real-time sync on the web side via Firestore's `onSnapshot` listener — no polling.
