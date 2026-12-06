@@ -84,7 +84,9 @@
   /* ---------- Cards ----------
      Exactly two columns, so four projects tile as a clean 2x2 instead of the
      3-then-1 an auto-fit grid produced. Six would be 3 rows of two; only an
-     odd count can leave a gap, and that is the count to avoid. */
+     odd count can leave a gap, and that is the count to avoid. Five (since
+     2026-12-06, Goat Gates) closes the gap by letting the last card span both
+     columns - .card.wide - rather than leaving a hole. Drop .wide at six. */
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -177,6 +179,8 @@
   .card.incubator       { --accent: #B6593F; }
   .card.irrigation      { --accent: #2F6F6A; }
   .card.soil            { --accent: #8C5A3C; }
+  .card.rfid            { --accent: #7C6A3A; }
+  .card.wide            { grid-column: 1 / -1; }
 
   footer {
     margin-top: 40px;
@@ -290,6 +294,29 @@
       <p>Portable soil probe: test history per plot, queued offline in the field
          and synced the moment it sees WiFi.</p>
       <a href="soil.html">Open
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h13"/><path d="M12.5 6 18.5 12l-6 6"/>
+        </svg>
+      </a>
+    </div>
+
+    <div class="card rfid wide">
+      <div class="card-icon" aria-hidden="true">
+        <!-- Ear tag with radio waves: the UHF reader at the gate. Same mark as the page's topbar. -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 12.2V4.6a1.1 1.1 0 0 1 1.1-1.1h7.6l8.3 8.3a1.6 1.6 0 0 1 0 2.2l-6.1 6.1a1.6 1.6 0 0 1-2.2 0Z"/>
+          <circle cx="8.2" cy="8.2" r="1.6"/>
+          <path d="M13.2 12.6c1.2 1.2 1.2 3 0 4.2"/>
+          <path d="M15.6 10.2c2.5 2.5 2.5 6.5 0 9"/>
+        </svg>
+      </div>
+      <p class="meta">Ear tags &middot; Gates &middot; Herd visits</p>
+      <h2>Goat Gates</h2>
+      <p>RFID ear tags at the feeding gate: who went in, who came out and for how long,
+         with the gates opened for the herd and shut for everyone else.</p>
+      <a href="rfid.html">Open
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h13"/><path d="M12.5 6 18.5 12l-6 6"/>
