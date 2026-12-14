@@ -86,8 +86,8 @@
      3-then-1 an auto-fit grid produced. Six would be 3 rows of two; only an
      odd count can leave a gap, and that is the count to avoid. Five (2026-12-06,
      Goat Gates) closed the gap by letting the last card span both columns -
-     .card.wide. Six since 2026-12-10 (Battery Monitor): .wide is unused again;
-     keep the rule for the next odd count. */
+     .card.wide. Six since 2026-12-10 (Battery Monitor), eight since 2026-12-14
+     (Soil Tester 2 + Field Reader): .wide is unused; keep it for an odd count. */
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -182,6 +182,7 @@
   .card.soil            { --accent: #8C5A3C; }
   .card.rfid            { --accent: #7C6A3A; }
   .card.battery         { --accent: #A9782C; }
+  .card.field           { --accent: #B6593F; }
   .card.wide            { grid-column: 1 / -1; }
 
   footer {
@@ -291,7 +292,7 @@
           <path d="M16 11.4c-2.2.2-3.4-.8-3.4-2.6 2-.5 3.4.6 3.4 2.6Z"/>
         </svg>
       </div>
-      <p class="meta">Portable &middot; Offline queue</p>
+      <p class="meta">Hankerila ER6 &middot; Offline queue</p>
       <h2>Soil Tester</h2>
       <p>Portable soil probe: test history per plot, queued offline in the field
          and synced the moment it sees WiFi.</p>
@@ -341,6 +342,55 @@
       <p>Remote charge monitor: the level of the 18650 bank, whether it is charging,
          and a day-by-day voltage history.</p>
       <a href="battery.html">Open
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h13"/><path d="M12.5 6 18.5 12l-6 6"/>
+        </svg>
+      </a>
+    </div>
+
+    <div class="card soil">
+      <div class="card-icon" aria-hidden="true">
+        <!-- Same mark as the Soil Tester: the page is the same page. -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2.8 14.6h18.4"/>
+          <path d="M8 3.4v11.2"/>
+          <path d="M6.2 3.4h3.6"/>
+          <path d="M8 18.2v2.4"/>
+          <path d="M16 14.6c0-3 1-4.8 3.2-5.9"/>
+          <path d="M16 11.4c-2.2.2-3.4-.8-3.4-2.6 2-.5 3.4.6 3.4 2.6Z"/>
+        </svg>
+      </div>
+      <p class="meta">Lafvin ESP32 &middot; Offline queue</p>
+      <h2>Soil Tester 2</h2>
+      <p>The second portable soil probe. Every test from all three soil
+         instruments lands in one shared history.</p>
+      <a href="soil-lafvin.html">Open
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h13"/><path d="M12.5 6 18.5 12l-6 6"/>
+        </svg>
+      </a>
+    </div>
+
+    <div class="card field">
+      <div class="card-icon" aria-hidden="true">
+        <!-- Handheld screen with a trace and a probe lead. Same mark as the page's topbar. -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4.5" width="13" height="10" rx="1.6"/>
+          <path d="M5.6 11.6 8 9l2 1.8 3.2-3.4"/>
+          <path d="M16 9.5h2.4a2 2 0 0 1 2 2v7.2"/>
+          <path d="M20.4 18.7v2"/>
+          <path d="M7 18.5h5"/>
+        </svg>
+      </div>
+      <p class="meta">4.3&Prime; touch &middot; Soil &middot; Inverter &middot; RFID</p>
+      <h2>Field Reader</h2>
+      <p>Handheld touch-screen reader: soil tests into the shared history, the
+         inverter's live figures, and RFID tags read at a temporary gate.</p>
+      <a href="field.html">Open
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h13"/><path d="M12.5 6 18.5 12l-6 6"/>
