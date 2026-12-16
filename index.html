@@ -88,7 +88,9 @@
      Goat Gates) closed the gap by letting the last card span both columns -
      .card.wide. Six since 2026-12-10 (Battery Monitor), seven since 2026-12-14
      (both soil testers share one split card, + Field Reader): Charge Monitor,
-     last, is .wide again. */
+     last, is .wide again. Eight since 2026-12-16: Alarms sits FIRST and .wide,
+     over every project, as the alarm summary in a SCADA sits over its plant;
+     the project cards keep their order below it. */
   .grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -185,6 +187,7 @@
   .card.rfid            { --accent: #7C6A3A; }
   .card.battery         { --accent: #A9782C; }
   .card.field           { --accent: #B6593F; }
+  .card.alarms          { --accent: #9E2B22; }
   .card.wide            { grid-column: 1 / -1; }
   /* The split soil card: two halves, each its own tone of the soil accent -
      Hankerila the card's brown, Lafvin a deeper one - so the pair reads as one
@@ -237,6 +240,27 @@
   </header>
 
   <div class="grid">
+    <div class="card alarms wide">
+      <div class="card-icon" aria-hidden="true">
+        <!-- A bell: one alarm list for every board, also sent to Telegram. -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/>
+          <path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v1.6"/>
+        </svg>
+      </div>
+      <p class="meta">All boards &middot; Telegram</p>
+      <h2>Alarms</h2>
+      <p>Every alarm from every board in one list &mdash; acknowledge, shelve, and see
+         which boards are online. The same alarms go to the farm's Telegram group.</p>
+      <a href="alarms.html">Open
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h13"/><path d="M12.5 6 18.5 12l-6 6"/>
+        </svg>
+      </a>
+    </div>
+
     <div class="card home-automation">
       <div class="card-icon" aria-hidden="true">
         <!-- House with a bolt: lighting, outlets and alarms under one roof. -->
