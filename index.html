@@ -13,8 +13,12 @@
      Every accent below is drawn from that family, so the page and the sign
      above it belong to each other.
 
-     Still a single self-contained file - no script, no web fonts, no CDN. The
-     only assets are logo.png and icon.png, served from this same repo. */
+     Still a single self-contained file - no web fonts, no CDN. The only assets
+     are logo.png and icon.png, served from this same repo. ONE small script
+     (2026-12-16, the user's request): the live alarm summary in the top card.
+     It only reads /api/alarms; where that is not there (GitHub Pages, signed
+     out, VM down) the card stays the plain link it was, so the hub still works
+     from a cold cache with nothing behind it. */
   :root {
     --forest: #1F3219;
     --cream: #FAF7F1;
@@ -212,6 +216,44 @@
                text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
   .half a { padding: 10px 12px; min-height: 40px; }
 
+  /* ---------- Live alarm summary (inside the Alarms card) ---------- */
+  .alarm-live { display: flex; flex-direction: column; gap: 14px; margin: 2px 0 18px; }
+  .alarm-live[hidden] { display: none; }
+  .al-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .al-count { border-radius: 11px; padding: 8px 10px; border: 1px solid var(--line);
+              background: color-mix(in srgb, var(--c) 6%, transparent); }
+  .al-count.lit { border-color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
+  .al-count .n { font-size: 1.45rem; font-weight: 700; line-height: 1.1; color: var(--ink); }
+  .al-count .l { font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+                 color: var(--ink-soft); display: flex; align-items: center; gap: 6px; }
+  .al-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; display: inline-block; }
+  .c-critical { --c: #C0392B; } .c-high { --c: #D2691E; } .c-medium { --c: #C49A00; }
+  .c-low { --c: #2F6F9F; } .c-info { --c: #7A8075; }
+  .al-boards { display: flex; flex-wrap: wrap; gap: 7px; }
+  .al-board { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; min-height: 34px;
+              border-radius: 999px; border: 1px solid var(--line); font-size: .8rem; color: var(--ink);
+              background: color-mix(in srgb, var(--surface) 80%, transparent); }
+  .al-board .st { font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .al-board.on .st { color: #2E7D32; } .al-board.off .st { color: #C0392B; } .al-board.none .st { color: var(--ink-faint); }
+  .al-board.off { border-color: color-mix(in srgb, #C0392B 45%, transparent); }
+  .al-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .al-list li { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: baseline;
+                font-size: .85rem; padding: 8px 10px; border-radius: 10px;
+                background: color-mix(in srgb, var(--c) 8%, transparent); }
+  .al-list .who { font-weight: 650; color: var(--ink); white-space: nowrap; }
+  .al-list .what { color: var(--ink-soft); min-width: 0; overflow-wrap: break-word; }
+  .al-list .age { color: var(--ink-faint); font-size: .76rem; white-space: nowrap; }
+  .al-list .pri { display: inline-flex; align-items: center; gap: 6px; font-size: .68rem; font-weight: 700;
+                  letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
+  .al-ok { font-weight: 650; color: #2E7D32; font-size: .9rem; }
+  .al-updated { font-size: .72rem; color: var(--ink-faint); }
+  @media (max-width: 520px) {
+    .al-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .al-list li { grid-template-columns: 1fr auto; }
+    .al-list .pri { grid-column: 1 / -1; }
+    .al-list .what { grid-column: 1 / -1; }
+  }
+
   footer {
     margin-top: 40px;
     color: var(--ink-faint);
@@ -251,9 +293,17 @@
       </div>
       <p class="meta">All boards &middot; Telegram</p>
       <h2>Alarms</h2>
-      <p>Every alarm from every board in one list &mdash; acknowledge, shelve, and see
+      <p id="alarmBlurb">Every alarm from every board in one list &mdash; acknowledge, shelve, and see
          which boards are online. The same alarms go to the farm's Telegram group.</p>
-      <a href="alarms.html">Open
+      <!-- Filled by the script below from /api/alarms; stays hidden where that
+           is not reachable, and the card is then just the paragraph and link. -->
+      <div class="alarm-live" id="alarmLive" hidden aria-live="polite">
+        <div class="al-counts" id="alCounts"></div>
+        <div class="al-boards" id="alBoards"></div>
+        <div id="alTop"></div>
+        <div class="al-updated" id="alUpdated"></div>
+      </div>
+      <a href="alarms.html" id="alarmOpen">Open
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h13"/><path d="M12.5 6 18.5 12l-6 6"/>
@@ -443,5 +493,58 @@
 
   <footer>More automation projects will appear here as they are added.</footer>
 
+<script>
+// Live alarm summary for the Alarms card. Read-only: acknowledging and
+// shelving stay on alarms.html. Any failure leaves the static card in place.
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LABEL = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Info' };
+  const RANK = ['critical', 'high', 'medium', 'low', 'info'];
+  const ago = iso => {
+    const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min';
+    const h = Math.floor(m / 60); return h < 48 ? h + ' h' : Math.floor(h / 24) + ' d';
+  };
+  async function load() {
+    let d;
+    try {
+      const r = await fetch('/api/alarms', { credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw 0;
+      d = await r.json();
+      if (!Array.isArray(d.alarms)) throw 0;
+    } catch (e) { return false; }
+    const live = d.alarms.filter(a => a.state === 'active' && !a.shelved);
+    $('alCounts').innerHTML = ['critical', 'high', 'medium', 'low'].map(p => {
+      const n = live.filter(a => a.priority === p).length;
+      return `<div class="al-count c-${p} ${n ? 'lit' : ''}"><div class="l"><span class="al-dot"></span>${LABEL[p]}</div><div class="n">${n}</div></div>`;
+    }).join('');
+    $('alBoards').innerHTML = (d.boards || []).map(b => {
+      const cls = b.online === null ? 'none' : b.online ? 'on' : 'off';
+      const st = b.online === null ? 'not installed' : b.online ? 'online' : 'offline';
+      return `<span class="al-board ${cls}">${esc(b.name)} <span class="st">${st}</span></span>`;
+    }).join('');
+    // What needs someone: active, not acknowledged, worst first. Three at most.
+    const todo = d.alarms.filter(a => !a.acked && !a.shelved)
+      .sort((x, y) => RANK.indexOf(x.priority) - RANK.indexOf(y.priority) || (x.raisedAt < y.raisedAt ? 1 : -1));
+    $('alTop').innerHTML = todo.length
+      ? `<ul class="al-list">${todo.slice(0, 3).map(a => `<li class="c-${esc(a.priority)}">
+          <span class="pri"><span class="al-dot"></span>${esc(LABEL[a.priority] || a.priority)}</span>
+          <span class="what"><span class="who">${esc(a.name)}</span> &middot; ${esc(a.text)}${a.state === 'cleared' ? ' (cleared)' : ''}</span>
+          <span class="age">${esc(ago(a.raisedAt))}</span></li>`).join('')}</ul>`
+        + (todo.length > 3 ? `<div class="al-updated" style="margin-top:6px">+${todo.length - 3} more waiting to be acknowledged</div>` : '')
+      : '<div class="al-ok">Nothing waiting to be acknowledged.</div>';
+    $('alUpdated').textContent = 'Live \u00B7 updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    $('alarmBlurb').hidden = true;
+    $('alarmLive').hidden = false;
+    $('alarmOpen').firstChild.textContent = todo.length ? `Open Alarms (${todo.length} to acknowledge) ` : 'Open Alarms ';
+    return true;
+  }
+  let timer = 0;
+  async function tick() { clearTimeout(timer); const ok = await load(); if (ok || !$('alarmLive').hidden) timer = setTimeout(tick, document.hidden ? 120000 : 30000); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('alarmLive').hidden) tick(); });
+  tick();
+})();
+</script>
 </body>
 </html>
