@@ -635,6 +635,29 @@
   // Restore: the file is read and checked here first, so the dialog can say
   // WHICH backup is about to go back before anything is sent. The password is
   // checked by the server (RESTORE_PASSWORD on the VM) before it reads the file.
+  // Restore in two steps (2026-12-19): the password ALONE first, so a wrong one
+  // is answered at once - the browser uploads the whole file before it reads
+  // any reply, and a 25 MB backup over the farm line looked like a hang. Then
+  // the file, gzipped here (~45x smaller: 25 MB -> 0.6 MB); the server spots
+  // the gzip by its first bytes and unzips it. Plain JSON if the browser cannot.
+  async function restoreUpload(url, pw, text, say) {
+    say('Checking the password\u2026');
+    const c = await fetch(url + (url.includes('?') ? '&' : '?') + 'check=1', { method: 'POST',
+      credentials: 'same-origin', cache: 'no-store', headers: { 'X-Restore-Password': pw } });
+    if (!c.ok) {
+      let j = null; try { j = await c.json(); } catch (e) {}
+      throw new Error((j && j.error) || ('HTTP ' + c.status + ' - reload the page and try again'));
+    }
+    let body = text, type = 'application/json';
+    if (window.CompressionStream) {
+      body = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+      type = 'application/gzip';
+    }
+    say('Uploading ' + ((body.size || body.length) / 1048576).toFixed(1) + ' MB and restoring\u2026');
+    return fetch(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': type, 'X-Restore-Password': pw }, body });
+  }
+
   let rsText = null;
   const rsMsg = (t, cls) => { const m = $('rsMsg'); m.textContent = t; m.className = 'rs-msg' + (cls ? ' ' + cls : ''); };
   $('restoreBtn').onclick = () => {
@@ -662,8 +685,7 @@
     if (!rsText || !$('rsPw').value) return;
     $('rsGo').disabled = true; rsMsg('Restoring...');
     try {
-      const r = await fetch('/api/restore', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json', 'X-Restore-Password': $('rsPw').value }, body: rsText });
+      const r = await restoreUpload('/api/restore', $('rsPw').value, rsText, t => rsMsg(t));
       let j = null; try { j = await r.json(); } catch (e) {}
       if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status + ' - reload the page and try again'));
       $('rsPw').value = '';
