@@ -254,6 +254,43 @@
     .al-list .what { grid-column: 1 / -1; }
   }
 
+  .backup { margin-top: 30px; text-align: center; max-width: 520px; }
+  .backup button {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 10px 20px;
+    border-radius: 10px; border: 1.5px solid #1F3219; background: transparent; color: #1F3219;
+    font: inherit; font-size: 0.89rem; font-weight: 600; cursor: pointer;
+  }
+  .backup button:hover { background: rgba(31, 50, 25, .07); }
+  .backup button:disabled { opacity: .55; cursor: wait; }
+  .backup button:focus-visible { outline: 2px solid #1F3219; outline-offset: 3px; }
+  .backup button svg { width: 16px; height: 16px; }
+  .backup p { margin: 8px 0 0; color: var(--ink-faint); font-size: 0.77rem; }
+  .backup p.bad { color: #9E2B22; }
+  .backup button.restore { margin-left: 6px; border-color: transparent; text-decoration: underline; }
+  #restoreDlg {
+    width: min(480px, 92vw); border: none; border-radius: 14px; padding: 22px 22px 18px;
+    background: #FAF7F1; color: #1F3219; box-shadow: 0 18px 50px rgba(0,0,0,.35);
+  }
+  #restoreDlg::backdrop { background: rgba(20, 28, 18, .55); }
+  #restoreDlg h3 { margin: 0 0 10px; font-size: 1.1rem; }
+  #restoreDlg .warn { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: #fdecea;
+    color: #7a1f18; font-size: .86rem; line-height: 1.45; }
+  #restoreDlg label { display: block; font-size: .84rem; font-weight: 600; margin: 0 0 12px; }
+  #restoreDlg input { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; min-height: 42px;
+    padding: 8px 10px; border: 1.5px solid #c9c2b4; border-radius: 9px; background: #fff; color: #1F3219; font: inherit; font-size: 16px; }
+  #restoreDlg .rs-info { margin: -4px 0 12px; font-size: .8rem; color: #4b5a45; min-height: 1em; }
+  #restoreDlg .rs-msg { margin: 0 0 10px; font-size: .84rem; min-height: 1em; }
+  #restoreDlg .rs-msg.bad { color: #9E2B22; } #restoreDlg .rs-msg.good { color: #2f6b2a; }
+  #restoreDlg .rs-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  #restoreDlg .rs-actions button { min-height: 42px; padding: 9px 18px; border-radius: 10px; font: inherit;
+    font-size: .89rem; font-weight: 600; cursor: pointer; border: 1.5px solid #1F3219; background: transparent; color: #1F3219; }
+  #restoreDlg .rs-actions button.danger { background: #9E2B22; border-color: #9E2B22; color: #fff; }
+  #restoreDlg .rs-actions button:disabled { opacity: .5; cursor: not-allowed; }
+  @media (prefers-color-scheme: dark) {
+    .backup button { border-color: #FAF7F1; color: #FAF7F1; }
+    .backup button:hover { background: rgba(250, 247, 241, .08); }
+  }
+
   footer {
     margin-top: 40px;
     color: var(--ink-faint);
@@ -491,6 +528,40 @@
 
   </div>
 
+  <!-- Whole automation store as one download, like the BMS's Backup button.
+       Shown only once /api/alarms answers (on the VM, signed in): on GitHub
+       Pages there is nothing to back up. -->
+  <div class="backup" id="backupBar" hidden>
+    <button type="button" id="backupBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 4v11"/><path d="M7 10.5 12 15.5l5-5"/><path d="M5 20h14"/>
+      </svg>Backup all automation data</button>
+    <button type="button" id="restoreBtn" class="restore">Restore&hellip;</button>
+    <p id="backupNote">Every board, reading, animal, chart history and alarm, as one file to keep on this PC.</p>
+  </div>
+
+  <!-- Restore: password-protected on the server (RESTORE_PASSWORD on the VM). -->
+  <dialog id="restoreDlg" aria-labelledby="rsTitle">
+    <form method="dialog" id="restoreForm">
+      <h3 id="rsTitle">Restore automation data</h3>
+      <p class="warn">This <strong>replaces ALL automation data on the server</strong> with the backup file:
+         every board's settings, soil readings, goat animals and gate events, chart history and alarms.
+         Anything recorded after the backup was taken is lost. A copy of the current data is kept on
+         the VM first, so a wrong restore can be undone.</p>
+      <label>Backup file
+        <input type="file" id="rsFile" accept=".json,application/json" required></label>
+      <p class="rs-info" id="rsInfo"></p>
+      <label>Restore password
+        <input type="password" id="rsPw" autocomplete="off" required></label>
+      <p class="rs-msg" id="rsMsg" role="status"></p>
+      <div class="rs-actions">
+        <button type="button" id="rsCancel">Cancel</button>
+        <button type="submit" id="rsGo" class="danger" disabled>Replace all data</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer>More automation projects will appear here as they are added.</footer>
 
 <script>
@@ -537,9 +608,71 @@
     $('alUpdated').textContent = 'Live \u00B7 updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     $('alarmBlurb').hidden = true;
     $('alarmLive').hidden = false;
+    $('backupBar').hidden = false;
     $('alarmOpen').firstChild.textContent = todo.length ? `Open Alarms (${todo.length} to acknowledge) ` : 'Open Alarms ';
     return true;
   }
+  // Backup: fetched and checked before saving, so an expired sign-in shows an
+  // error instead of saving the login page as the backup file.
+  $('backupBtn').onclick = async () => {
+    const btn = $('backupBtn'), note = $('backupNote');
+    btn.disabled = true; note.classList.remove('bad'); note.textContent = 'Preparing backup...';
+    try {
+      const r = await fetch('/api/backup', { credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok || !(r.headers.get('content-type') || '').includes('json'))
+        throw new Error('HTTP ' + r.status + ' - reload the page and try again (the sign-in may have expired)');
+      const blob = await r.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'automation-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      note.textContent = 'Saved ' + a.download + ' (' + (blob.size / 1048576).toFixed(1) + ' MB) to your Downloads folder.';
+    } catch (e) { note.classList.add('bad'); note.textContent = 'Backup failed: ' + e.message; }
+    finally { btn.disabled = false; }
+  };
+
+  // Restore: the file is read and checked here first, so the dialog can say
+  // WHICH backup is about to go back before anything is sent. The password is
+  // checked by the server (RESTORE_PASSWORD on the VM) before it reads the file.
+  let rsText = null;
+  const rsMsg = (t, cls) => { const m = $('rsMsg'); m.textContent = t; m.className = 'rs-msg' + (cls ? ' ' + cls : ''); };
+  $('restoreBtn').onclick = () => {
+    $('restoreForm').reset(); rsText = null; $('rsInfo').textContent = ''; rsMsg('');
+    $('rsGo').disabled = true; $('rsCancel').textContent = 'Cancel'; $('restoreDlg').showModal();
+  };
+  $('rsCancel').onclick = () => $('restoreDlg').close();
+  $('rsFile').onchange = async () => {
+    rsText = null; $('rsGo').disabled = true; $('rsInfo').textContent = ''; rsMsg('');
+    const f = $('rsFile').files[0]; if (!f) return;
+    try {
+      const text = await f.text(), b = JSON.parse(text);
+      if (!b || b.kind !== 'capulongfarms-automation-backup' || !b.files) throw new Error('not an automation backup file');
+      const keys = Object.keys(b.files);
+      if (b.scope && b.scope !== 'all') throw new Error('this backup holds only the ' + b.scope + ' data - restore it from that page');
+      const n = (re, one, many) => { const c = keys.filter(k => re.test(k)).length; return c + ' ' + (c === 1 ? one : many); };
+      $('rsInfo').textContent = `Backup of ${new Date(b.takenAt).toLocaleString()}` + (b.by ? ` by ${b.by}` : '')
+        + ` \u00B7 ${n(/^devices\/[^/]+\.json$/, 'board', 'boards')}, ${n(/\/readings\//, 'soil reading', 'soil readings')}, `
+        + `${n(/\/(events|animals|tags)\//, 'gate record', 'gate records')}, ${n(/^history\//, 'day', 'days')} of chart history.`;
+      rsText = text; $('rsGo').disabled = false;
+    } catch (e) { rsMsg('This file cannot be restored: ' + e.message, 'bad'); }
+  };
+  $('restoreForm').onsubmit = async ev => {
+    ev.preventDefault();
+    if (!rsText || !$('rsPw').value) return;
+    $('rsGo').disabled = true; rsMsg('Restoring...');
+    try {
+      const r = await fetch('/api/restore', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-Restore-Password': $('rsPw').value }, body: rsText });
+      let j = null; try { j = await r.json(); } catch (e) {}
+      if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status + ' - reload the page and try again'));
+      $('rsPw').value = '';
+      rsMsg(`Restored ${j.restored} files (${j.removed} newer ${j.removed === 1 ? 'one' : 'ones'} removed). The current data was kept on the VM as ${j.undo}.`, 'good');
+      $('rsCancel').textContent = 'Close';
+      load();
+    } catch (e) { rsMsg('Restore failed: ' + e.message, 'bad'); $('rsGo').disabled = false; }
+  };
+
   let timer = 0;
   async function tick() { clearTimeout(timer); const ok = await load(); if (ok || !$('alarmLive').hidden) timer = setTimeout(tick, document.hidden ? 120000 : 30000); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('alarmLive').hidden) tick(); });
